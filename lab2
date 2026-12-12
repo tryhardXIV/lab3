@@ -1,20 +1,27 @@
-
 -- ============================================
 -- ЛАБОРАТОРНА РОБОТА №3
 -- РІВНІ 1-2
+-- PostgreSQL / Supabase
 -- ============================================
 
--- 1. СТВОРЕННЯ ТАБЛИЦЬ
--- Очищення попередніх таблиць лабораторної №3
+
+-- ============================================
+-- 1. ОЧИЩЕННЯ ПОПЕРЕДНІХ ТАБЛИЦЬ
+-- ============================================
 
 DROP TABLE IF EXISTS reservations CASCADE;
-DROP TABLE IF EXISTS audit_log CASCADE;
 DROP TABLE IF EXISTS lendings CASCADE;
+DROP TABLE IF EXISTS audit_log CASCADE;
 DROP TABLE IF EXISTS books CASCADE;
 DROP TABLE IF EXISTS readers CASCADE;
 DROP TABLE IF EXISTS authors CASCADE;
 
 DROP FUNCTION IF EXISTS log_books_changes() CASCADE;
+
+
+-- ============================================
+-- 2. СТВОРЕННЯ ТАБЛИЦЬ
+-- ============================================
 
 CREATE TABLE authors (
     author_id SERIAL PRIMARY KEY,
@@ -35,8 +42,11 @@ CREATE TABLE books (
     total_copies INTEGER DEFAULT 1 CHECK (total_copies >= 0),
     available_copies INTEGER DEFAULT 1 CHECK (available_copies >= 0),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (author_id) REFERENCES authors(author_id)
+
+    FOREIGN KEY (author_id)
+        REFERENCES authors(author_id)
         ON DELETE RESTRICT,
+
     CHECK (available_copies <= total_copies)
 );
 
@@ -59,107 +69,18 @@ CREATE TABLE lendings (
     lending_date DATE DEFAULT CURRENT_DATE,
     due_date DATE NOT NULL,
     return_date DATE,
-    FOREIGN KEY (book_id) REFERENCES books(book_id)
+
+    FOREIGN KEY (book_id)
+        REFERENCES books(book_id)
         ON DELETE RESTRICT,
-    FOREIGN KEY (reader_id) REFERENCES readers(reader_id)
+
+    FOREIGN KEY (reader_id)
+        REFERENCES readers(reader_id)
         ON DELETE RESTRICT,
+
     CHECK (due_date > lending_date),
     CHECK (return_date IS NULL OR return_date >= lending_date)
 );
-
--- 2. ДОДАВАННЯ ДАНИХ
-
-INSERT INTO authors (first_name, last_name, birth_year, country)
-VALUES
-('Тарас', 'Шевченко', 1814, 'Україна'),
-('Іван', 'Франко', 1856, 'Україна'),
-('Леся', 'Українка', 1871, 'Україна'),
-('Михайло', 'Коцюбинський', 1864, 'Україна'),
-('Панас', 'Мирний', 1849, 'Україна');
-
-INSERT INTO books (
-    isbn, title, author_id, publication_year,
-    genre, total_copies, available_copies
-)
-VALUES
-('978-966-03-4561-2', 'Кобзар', 1, 1840, 'Поезія', 10, 8),
-('978-966-03-4562-9', 'Захар Беркут', 2, 1883, 'Історична проза', 5, 4),
-('978-966-03-4563-6', 'Лісова пісня', 3, 1911, 'Драма', 7, 7),
-('978-966-03-4564-3', 'Тіні забутих предків', 4, 1911, 'Повість', 6, 5),
-('978-966-03-4565-0', 'Хіба ревуть воли, як ясла повні', 5, 1880, 'Повість', 4, 4);
-
-INSERT INTO readers (
-    first_name, last_name, email, phone, library_card_number
-)
-VALUES
-('Олена', 'Петренко', 'olena.petrenko@email.com', '+380501234567', 'LIB-2024-001'),
-('Андрій', 'Коваленко', 'andrii.kovalenko@email.com', '+380502345678', 'LIB-2024-002'),
-('Марія', 'Сидоренко', 'maria.sydorenko@email.com', '+380503456789', 'LIB-2024-003'),
-('Іван', 'Мельник', 'ivan.melnyk@email.com', '+380504567890', 'LIB-2024-004');
-
--- 3. ПЕРЕВІРКА ДАНИХ
-
-SELECT * FROM authors;
-SELECT * FROM books;
-SELECT * FROM readers;
-
--- 4. UPDATE
-
-UPDATE books
-SET available_copies = available_copies - 1
-WHERE book_id = 1 AND available_copies > 0;
-
-SELECT * FROM books;
-
--- 5. ТРАНЗАКЦІЯ ВИДАЧІ КНИГИ
-
-BEGIN;
-
-INSERT INTO lendings (book_id, reader_id, due_date)
-VALUES (2, 1, CURRENT_DATE + 14);
-
-UPDATE books
-SET available_copies = available_copies - 1
-WHERE book_id = 2 AND available_copies > 0;
-
-COMMIT;
-
-SELECT * FROM lendings;
-SELECT * FROM books;
-
--- 6. ROLLBACK
-
-BEGIN;
-
-UPDATE books
-SET available_copies = available_copies - 1
-WHERE book_id = 3;
-
-ROLLBACK;
-
-SELECT * FROM books WHERE book_id = 3;
-
--- 7. DELETE
-
-INSERT INTO readers (
-    first_name, last_name, email, phone,
-    library_card_number, status
-)
-VALUES (
-    'Тест', 'Користувач', 'test.reader@email.com',
-    '+380501111111', 'LIB-2024-005', 'Inactive'
-);
-
-DELETE FROM readers
-WHERE status = 'Inactive'
-AND reader_id NOT IN (
-    SELECT reader_id FROM lendings
-    WHERE return_date IS NULL
-);
-
-SELECT * FROM readers;
-
--- 8. ТАБЛИЦІ РІВНЯ 2
 
 CREATE TABLE reservations (
     reservation_id SERIAL PRIMARY KEY,
@@ -169,9 +90,13 @@ CREATE TABLE reservations (
     expiration_date TIMESTAMP NOT NULL,
     status VARCHAR(20) DEFAULT 'Active'
         CHECK (status IN ('Active', 'Fulfilled', 'Cancelled', 'Expired')),
-    FOREIGN KEY (book_id) REFERENCES books(book_id)
+
+    FOREIGN KEY (book_id)
+        REFERENCES books(book_id)
         ON DELETE CASCADE,
-    FOREIGN KEY (reader_id) REFERENCES readers(reader_id)
+
+    FOREIGN KEY (reader_id)
+        REFERENCES readers(reader_id)
         ON DELETE CASCADE
 );
 
@@ -186,7 +111,156 @@ CREATE TABLE audit_log (
     changed_by VARCHAR(100) DEFAULT CURRENT_USER
 );
 
--- 9. ПОВЕРНЕННЯ КНИГИ
+
+-- ============================================
+-- 3. ДОДАВАННЯ АВТОРІВ
+-- ============================================
+
+INSERT INTO authors
+(first_name, last_name, birth_year, country)
+VALUES
+('Тарас', 'Шевченко', 1814, 'Україна'),
+('Іван', 'Франко', 1856, 'Україна'),
+('Леся', 'Українка', 1871, 'Україна'),
+('Михайло', 'Коцюбинський', 1864, 'Україна'),
+('Панас', 'Мирний', 1849, 'Україна');
+
+
+-- ============================================
+-- 4. ДОДАВАННЯ КНИГ
+-- ============================================
+
+INSERT INTO books (
+    isbn, title, author_id, publication_year,
+    genre, total_copies, available_copies
+)
+VALUES
+('978-966-03-4561-2', 'Кобзар', 1, 1840, 'Поезія', 10, 8),
+('978-966-03-4562-9', 'Захар Беркут', 2, 1883, 'Історична проза', 5, 4),
+('978-966-03-4563-6', 'Лісова пісня', 3, 1911, 'Драма', 7, 7),
+('978-966-03-4564-3', 'Тіні забутих предків', 4, 1911, 'Повість', 6, 5),
+('978-966-03-4565-0', 'Хіба ревуть воли, як ясла повні', 5, 1880, 'Повість', 4, 4);
+
+
+-- ============================================
+-- 5. ДОДАВАННЯ ЧИТАЧІВ
+-- ============================================
+
+INSERT INTO readers (
+    first_name, last_name, email,
+    phone, library_card_number
+)
+VALUES
+('Олена', 'Петренко', 'olena.petrenko@email.com',
+ '+380501234567', 'LIB-2024-001'),
+
+('Андрій', 'Коваленко', 'andrii.kovalenko@email.com',
+ '+380502345678', 'LIB-2024-002'),
+
+('Марія', 'Сидоренко', 'maria.sydorenko@email.com',
+ '+380503456789', 'LIB-2024-003'),
+
+('Іван', 'Мельник', 'ivan.melnyk@email.com',
+ '+380504567890', 'LIB-2024-004');
+
+
+-- ============================================
+-- 6. ПЕРЕГЛЯД ДАНИХ (SELECT)
+-- ============================================
+
+SELECT * FROM authors;
+SELECT * FROM books;
+SELECT * FROM readers;
+
+
+-- ============================================
+-- 7. ОНОВЛЕННЯ ДАНИХ (UPDATE)
+-- ============================================
+
+UPDATE books
+SET available_copies = available_copies - 1
+WHERE book_id = 1
+AND available_copies > 0;
+
+SELECT book_id, title, available_copies
+FROM books
+WHERE book_id = 1;
+
+
+-- ============================================
+-- 8. ТРАНЗАКЦІЯ ВИДАЧІ КНИГИ
+-- ============================================
+
+BEGIN;
+
+WITH updated_book AS (
+    UPDATE books
+    SET available_copies = available_copies - 1
+    WHERE book_id = 2
+      AND available_copies > 0
+      AND EXISTS (
+          SELECT 1 FROM readers WHERE reader_id = 1
+      )
+    RETURNING book_id
+)
+INSERT INTO lendings (book_id, reader_id, due_date)
+SELECT book_id, 1, CURRENT_DATE + 14
+FROM updated_book;
+
+COMMIT;
+
+SELECT * FROM lendings;
+SELECT * FROM books;
+
+
+-- ============================================
+-- 9. СКАСУВАННЯ ЗМІН (ROLLBACK)
+-- ============================================
+
+BEGIN;
+
+UPDATE books
+SET available_copies = available_copies - 1
+WHERE book_id = 3
+AND available_copies > 0;
+
+ROLLBACK;
+
+SELECT book_id, title, available_copies
+FROM books
+WHERE book_id = 3;
+
+
+-- ============================================
+-- 10. ВИДАЛЕННЯ ДАНИХ (DELETE)
+-- ============================================
+
+INSERT INTO readers (
+    first_name, last_name, email,
+    phone, library_card_number, status
+)
+VALUES (
+    'Тест', 'Користувач',
+    'test.reader@email.com',
+    '+380501111111',
+    'LIB-2024-005',
+    'Inactive'
+);
+
+DELETE FROM readers
+WHERE status = 'Inactive'
+AND reader_id NOT IN (
+    SELECT reader_id
+    FROM lendings
+    WHERE return_date IS NULL
+);
+
+SELECT * FROM readers;
+
+
+-- ============================================
+-- 11. ПОВЕРНЕННЯ КНИГИ
+-- ============================================
 
 BEGIN;
 
@@ -194,22 +268,31 @@ WITH returned AS (
     UPDATE lendings
     SET return_date = CURRENT_DATE
     WHERE lending_id = 1
-    AND return_date IS NULL
+      AND return_date IS NULL
     RETURNING book_id
 )
 UPDATE books
 SET available_copies = available_copies + 1
-WHERE book_id IN (SELECT book_id FROM returned);
+WHERE book_id IN (
+    SELECT book_id FROM returned
+);
 
 COMMIT;
 
 SELECT * FROM lendings;
 SELECT * FROM books;
 
--- 10. КАСКАДНЕ ВИДАЛЕННЯ
 
-INSERT INTO authors (first_name, last_name, birth_year, country)
-VALUES ('Тестовий', 'Автор', 1900, 'Україна');
+-- ============================================
+-- 12. КАСКАДНЕ ВИДАЛЕННЯ
+-- ============================================
+
+INSERT INTO authors (
+    first_name, last_name, birth_year, country
+)
+VALUES (
+    'Тестовий', 'Автор', 1900, 'Україна'
+);
 
 INSERT INTO books (
     isbn, title, author_id, publication_year,
@@ -218,14 +301,24 @@ INSERT INTO books (
 VALUES (
     '978-966-00-0000-0',
     'Тестова книга',
-    (SELECT author_id FROM authors
-     WHERE first_name = 'Тестовий' AND last_name = 'Автор'),
+    (
+        SELECT author_id
+        FROM authors
+        WHERE first_name = 'Тестовий'
+          AND last_name = 'Автор'
+    ),
     2000, 'Тест', 1, 0
 );
 
-INSERT INTO reservations (book_id, reader_id, expiration_date)
+INSERT INTO reservations (
+    book_id, reader_id, expiration_date
+)
 VALUES (
-    (SELECT book_id FROM books WHERE isbn = '978-966-00-0000-0'),
+    (
+        SELECT book_id
+        FROM books
+        WHERE isbn = '978-966-00-0000-0'
+    ),
     1,
     CURRENT_TIMESTAMP + INTERVAL '7 days'
 );
@@ -237,47 +330,141 @@ WHERE isbn = '978-966-00-0000-0';
 
 SELECT * FROM reservations;
 
--- 11. ТРИГЕР ІСТОРІЇ ЗМІН
+
+-- ============================================
+-- 13. ТРИГЕР ІСТОРІЇ ЗМІН
+-- ============================================
 
 CREATE OR REPLACE FUNCTION log_books_changes()
 RETURNS TRIGGER AS $$
 BEGIN
+
     IF TG_OP = 'INSERT' THEN
-        INSERT INTO audit_log (table_name, operation, record_id, new_data)
-        VALUES ('books', 'INSERT', NEW.book_id, row_to_json(NEW)::jsonb);
+        INSERT INTO audit_log (
+            table_name, operation, record_id, new_data
+        )
+        VALUES (
+            'books', 'INSERT', NEW.book_id,
+            row_to_json(NEW)::jsonb
+        );
 
     ELSIF TG_OP = 'UPDATE' THEN
-        INSERT INTO audit_log (table_name, operation, record_id, old_data, new_data)
-        VALUES ('books', 'UPDATE', NEW.book_id,
-                row_to_json(OLD)::jsonb, row_to_json(NEW)::jsonb);
+        INSERT INTO audit_log (
+            table_name, operation, record_id,
+            old_data, new_data
+        )
+        VALUES (
+            'books', 'UPDATE', NEW.book_id,
+            row_to_json(OLD)::jsonb,
+            row_to_json(NEW)::jsonb
+        );
 
     ELSIF TG_OP = 'DELETE' THEN
-        INSERT INTO audit_log (table_name, operation, record_id, old_data)
-        VALUES ('books', 'DELETE', OLD.book_id, row_to_json(OLD)::jsonb);
+        INSERT INTO audit_log (
+            table_name, operation, record_id, old_data
+        )
+        VALUES (
+            'books', 'DELETE', OLD.book_id,
+            row_to_json(OLD)::jsonb
+        );
     END IF;
 
     RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
 
+
 CREATE TRIGGER books_audit_trigger
-AFTER INSERT OR UPDATE OR DELETE ON books
+AFTER INSERT OR UPDATE OR DELETE
+ON books
 FOR EACH ROW
 EXECUTE FUNCTION log_books_changes();
 
--- Перевірка тригера
+
+-- Перевірка роботи тригера
 
 UPDATE books
 SET available_copies = available_copies + 1
-WHERE book_id = 1 AND available_copies < total_copies;
+WHERE book_id = 1
+AND available_copies < total_copies;
 
 SELECT * FROM audit_log;
 
--- 12. ПЕРЕВІРКА СТРУКТУРИ
 
-SELECT table_name, column_name, data_type
+-- ============================================
+-- 14. SAVEPOINT ТА ROLLBACK TO SAVEPOINT
+-- ============================================
+
+BEGIN;
+
+INSERT INTO authors (
+    first_name, last_name, birth_year, country
+)
+VALUES (
+    'Ольга', 'Кобилянська', 1863, 'Україна'
+);
+
+SAVEPOINT after_author;
+
+INSERT INTO books (
+    isbn, title, author_id, publication_year,
+    genre, total_copies, available_copies
+)
+VALUES (
+    '978-966-03-4566-7',
+    'Земля',
+    (
+        SELECT author_id
+        FROM authors
+        WHERE last_name = 'Кобилянська'
+    ),
+    1902, 'Роман', 3, 3
+);
+
+SAVEPOINT after_book;
+
+UPDATE books
+SET genre = 'Тимчасовий жанр'
+WHERE isbn = '978-966-03-4566-7';
+
+ROLLBACK TO SAVEPOINT after_book;
+
+COMMIT;
+
+SELECT * FROM authors
+WHERE last_name = 'Кобилянська';
+
+SELECT * FROM books
+WHERE isbn = '978-966-03-4566-7';
+
+
+-- ============================================
+-- 15. БЛОКУВАННЯ ЗАПИСІВ (FOR UPDATE)
+-- ============================================
+
+BEGIN;
+
+SELECT *
+FROM books
+WHERE book_id = 1
+FOR UPDATE;
+
+COMMIT;
+
+
+-- ============================================
+-- 16. ПЕРЕВІРКА СТРУКТУРИ БАЗИ ДАНИХ
+-- ============================================
+
+SELECT
+    table_name,
+    column_name,
+    data_type
 FROM information_schema.columns
 WHERE table_schema = 'public'
 ORDER BY table_name, ordinal_position;
 
--- КІНЕЦЬ ОСНОВНОГО ФАЙЛУ
+
+-- ============================================
+-- КІНЕЦЬ ЛАБОРАТОРНОЇ РОБОТИ №3
+-- ============================================
