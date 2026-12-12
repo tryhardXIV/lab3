@@ -87,9 +87,7 @@ SET available_copies = available_copies - 1
 WHERE book_id = 1 AND available_copies > 0;
 ```
 
-<img width="862" height="676" alt="image" src="https://github.com/user-attachments/assets/c61f57ac-1622-42d2-b61e-e2dc76ed418f" />
-
-<img width="675" height="465" alt="image" src="https://github.com/user-attachments/assets/e876668b-9448-4320-9aad-0f6e4bfdeaa9" />
+<img width="600" height="632" alt="image" src="https://github.com/user-attachments/assets/dd25bc4d-ad18-4bdf-89e0-c61f55bf3fb7" />
 
 
 
@@ -111,7 +109,8 @@ WHERE book_id = 2 AND available_copies > 0;
 COMMIT;
 ```
 
-<img width="515" height="191" alt="image" src="https://github.com/user-attachments/assets/10d2f350-1c4f-4e20-82e5-076f2560e0f1" />
+<img width="1580" height="782" alt="image" src="https://github.com/user-attachments/assets/a287180e-2de6-48a8-9601-7602e1bebbf7" />
+
 
 
 
@@ -129,8 +128,7 @@ WHERE book_id = 3;
 
 ROLLBACK;
 ```
-
-**Результат виконання:**
+<img width="828" height="586" alt="image" src="https://github.com/user-attachments/assets/d7f8591e-a669-42f9-b26f-f76ebb200abd" />
 
 Зміни скасовано, початкові дані залишилися без змін.
 
@@ -148,7 +146,9 @@ AND reader_id NOT IN (
 );
 ```
 
-**Результат виконання:**
+<img width="1428" height="737" alt="image" src="https://github.com/user-attachments/assets/49b43e2e-6f53-4e45-b7c7-cc4a96853140" />
+
+
 
 Тестового неактивного читача видалено з таблиці.
 
@@ -162,9 +162,8 @@ AND reader_id NOT IN (
 
 Таблиця `audit_log` використовується для збереження історії змін у базі даних.
 
-**Результат виконання:**
 
-Обидві таблиці успішно створені.
+
 
 #### 9. Повернення книги
 
@@ -187,7 +186,8 @@ WHERE book_id IN (SELECT book_id FROM returned);
 COMMIT;
 ```
 
-**Результат виконання:**
+<img width="1503" height="672" alt="image" src="https://github.com/user-attachments/assets/8ceee28c-0e0c-4b1a-9bb3-02b2147c86a5" />
+
 
 Інформацію про повернення книги оновлено, кількість доступних примірників збільшено.
 
@@ -200,7 +200,7 @@ DELETE FROM books
 WHERE isbn = '978-966-00-0000-0';
 ```
 
-**Результат виконання:**
+
 
 Після видалення тестової книги пов'язаний запис у таблиці `reservations` також видалено завдяки `ON DELETE CASCADE`.
 
@@ -221,7 +221,8 @@ AND available_copies < total_copies;
 SELECT * FROM audit_log;
 ```
 
-**Результат виконання:**
+<img width="1523" height="416" alt="image" src="https://github.com/user-attachments/assets/5dee3e2c-1013-4a8a-9396-47b051b85fb3" />
+
 
 Тригер спрацював, інформацію про зміну книги записано до журналу аудиту.
 
@@ -260,7 +261,7 @@ ROLLBACK TO SAVEPOINT after_book;
 COMMIT;
 ```
 
-**Результат виконання:**
+
 
 Книгу «Земля» успішно додано. Тимчасову зміну жанру скасовано за допомогою `ROLLBACK TO SAVEPOINT`.
 
@@ -279,7 +280,8 @@ FOR UPDATE;
 COMMIT;
 ```
 
-**Результат виконання:**
+<img width="1531" height="162" alt="image" src="https://github.com/user-attachments/assets/b2dbc98c-e3d5-43c1-9e88-15e011fe35a2" />
+
 
 Запит успішно виконався та отримав блокування вибраного рядка на час транзакції.
 
@@ -294,7 +296,8 @@ WHERE table_schema = 'public'
 ORDER BY table_name, ordinal_position;
 ```
 
-**Результат виконання:**
+<img width="815" height="591" alt="image" src="https://github.com/user-attachments/assets/898a18f0-deef-445c-80da-04872b940211" />
+
 
 Отримано перелік таблиць, їхніх стовпців та типів даних. У базі даних присутні всі шість створених таблиць.
 
